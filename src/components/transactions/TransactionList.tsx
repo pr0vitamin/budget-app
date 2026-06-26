@@ -102,11 +102,13 @@ export function TransactionList({ transactions, onTransactionClick }: Transactio
                                             )}
                                         </div>
                                         <p className="text-sm text-gray-500 truncate">
-                                            {isIncome
-                                                ? 'Added to Available to Budget'
-                                                : isAllocated
-                                                    ? t.allocations.map((a) => a.bucket.name).join(', ')
-                                                    : 'Tap to allocate'}
+                                            {isTransfer
+                                                ? 'Excluded from budget'
+                                                : isIncome
+                                                    ? 'Added to Available to Budget'
+                                                    : isAllocated
+                                                        ? t.allocations.map((a) => a.bucket.name).join(', ')
+                                                        : 'Tap to allocate'}
                                         </p>
                                     </div>
 
