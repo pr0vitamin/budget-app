@@ -86,6 +86,7 @@ export default function TransactionsPage() {
   const onReclassify = async (id: string, kind: 'expense' | 'transfer') => {
     await reclassify.mutateAsync({ id, kind });
     qc.invalidateQueries({ queryKey: qk.transactions('all') });
+    qc.invalidateQueries({ queryKey: qk.overview });
     setActive(null);
   };
 

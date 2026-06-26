@@ -109,6 +109,19 @@ export function AllocationModal({
         }
     };
 
+    const handleReclassify = async (kind: 'expense' | 'transfer') => {
+        if (!onReclassify) return;
+        setIsSubmitting(true);
+        try {
+            await onReclassify(transaction.id, kind);
+            onClose();
+        } catch {
+            setError('Failed to update transaction');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
     const filteredBuckets = buckets.filter(
         (b) =>
             b.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -301,7 +314,7 @@ export function AllocationModal({
                         <div className="mt-3 pt-3 border-t border-gray-200">
                             {isTransfer ? (
                                 <button
-                                    onClick={async () => { await onReclassify(transaction.id, 'expense'); onClose(); }}
+                                    onClick={() => handleReclassify('expense')}
                                     disabled={isSubmitting}
                                     className="px-3 py-1 text-sm text-indigo-600 hover:bg-indigo-50 rounded-lg disabled:opacity-50"
                                 >
@@ -309,7 +322,7 @@ export function AllocationModal({
                                 </button>
                             ) : (
                                 <button
-                                    onClick={async () => { await onReclassify(transaction.id, 'transfer'); onClose(); }}
+                                    onClick={() => handleReclassify('transfer')}
                                     disabled={isSubmitting}
                                     className="px-3 py-1 text-sm text-gray-600 hover:bg-gray-100 rounded-lg disabled:opacity-50"
                                 >
@@ -321,7 +334,7 @@ export function AllocationModal({
                 </div>
 
                 {/* Income explanation */}
-                {isIncome && (
+                {isIncome && !isTransfer && (
                     <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-4">
                         <p className="text-sm font-medium text-green-800 mb-1">💰 Income Transaction</p>
                         <p className="text-xs text-green-700">
