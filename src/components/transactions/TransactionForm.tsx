@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/query/keys';
+import { useOverview } from '@/lib/query/hooks';
+import { AllocationEditor, type AllocationRow } from './AllocationEditor';
+import { resolveAllocations } from '@/lib/domain/split';
 
 interface TransactionFormProps {
     onClose: () => void;
@@ -18,6 +21,12 @@ export function TransactionForm({ onClose }: TransactionFormProps) {
     const [description, setDescription] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    const { data: overview } = useOverview();
+    const buckets = (overview?.groups ?? []).flatMap((g) =>
+        g.buckets.map((b) => ({ id: b.id, name: b.name, color: b.color, groupName: g.name, balance: b.balance }))
+    );
+    const [rows, setRows] = useState<AllocationRow[]>([{ bucketId: '', amount: null }]);
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         const numericAmount = parseFloat(amount);
@@ -25,11 +34,23 @@ export function TransactionForm({ onClose }: TransactionFormProps) {
 
         setIsSubmitting(true);
         try {
+            const signedAmount = isExpense ? -numericAmount : numericAmount;
+            const started = isExpense && rows.some((r) => r.bucketId);
+            let allocations: { bucketId: string; amount: number }[] | undefined;
+            if (started) {
+                const resolved = resolveAllocations(signedAmount, rows);
+                if (resolved.signedRows.length === 0 || !resolved.valid) {
+                    setIsSubmitting(false);
+                    return; // submit button is disabled in this state; guard defensively
+                }
+                allocations = resolved.signedRows;
+            }
             await api.createTransaction({
-                amount: isExpense ? -numericAmount : numericAmount,
+                amount: signedAmount,
                 merchant: merchant.trim(),
                 date,
                 kind: isExpense ? 'expense' : 'income',
+                allocations,
             });
             qc.invalidateQueries({ queryKey: qk.overview });
             qc.invalidateQueries({ queryKey: qk.inbox });
@@ -129,6 +150,18 @@ export function TransactionForm({ onClose }: TransactionFormProps) {
                         />
                     </div>
 
+                    {isExpense && buckets.length > 0 && (
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Assign to cats (optional)</label>
+                            <AllocationEditor
+                                amount={isExpense ? -(parseFloat(amount) || 0) : parseFloat(amount) || 0}
+                                buckets={buckets}
+                                value={rows}
+                                onChange={setRows}
+                            />
+                        </div>
+                    )}
+
                     {/* Actions */}
                     <div className="flex gap-3 pt-4">
                         <button
@@ -140,7 +173,11 @@ export function TransactionForm({ onClose }: TransactionFormProps) {
                         </button>
                         <button
                             type="submit"
-                            disabled={isSubmitting || !amount || !merchant.trim()}
+                            disabled={
+                                isSubmitting || !amount || !merchant.trim() ||
+                                (isExpense && rows.some((r) => r.bucketId) &&
+                                    !resolveAllocations(-(parseFloat(amount) || 0), rows).valid)
+                            }
                             className="flex-1 py-3 bg-indigo-500 text-white font-medium rounded-xl hover:bg-indigo-600 transition-colors disabled:opacity-50"
                         >
                             {isSubmitting ? 'Adding...' : 'Add Transaction'}

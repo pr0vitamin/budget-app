@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getAuthedUserId } from '@/lib/auth';
 import { classifyKind } from '@/lib/domain/classify';
+import { validateAllocations } from '@/lib/transactions/validateAllocations';
 
 // GET /api/transactions?status=&kind=&unallocated=true
 export async function GET(request: Request) {
@@ -38,17 +39,32 @@ export async function POST(request: Request) {
   }
   const kind = body.kind ?? classifyKind({ amount });
 
+  const allocations: { bucketId: string; amount: number }[] = Array.isArray(body.allocations) ? body.allocations : [];
+
+  if (allocations.length === 0) {
+    const transaction = await prisma.transaction.create({
+      data: {
+        userId, source: 'manual', amount, date: new Date(body.date),
+        merchant: body.merchant ?? null, description: body.description ?? null, kind, status: 'confirmed',
+      },
+    });
+    return NextResponse.json(transaction, { status: 201 });
+  }
+
+  const check = await validateAllocations(
+    amount,
+    allocations,
+    (bucketIds) => prisma.bucket.count({ where: { id: { in: bucketIds }, group: { userId } } })
+  );
+  if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
+
   const transaction = await prisma.transaction.create({
     data: {
-      userId,
-      source: 'manual',
-      amount,
-      date: new Date(body.date),
-      merchant: body.merchant ?? null,
-      description: body.description ?? null,
-      kind,
-      status: 'confirmed',
+      userId, source: 'manual', amount, date: new Date(body.date),
+      merchant: body.merchant ?? null, description: body.description ?? null, kind, status: 'confirmed',
+      allocations: { create: allocations.map((a) => ({ bucketId: a.bucketId, amount: a.amount })) },
     },
+    include: { allocations: { include: { bucket: { select: { id: true, name: true, color: true } } } } },
   });
   return NextResponse.json(transaction, { status: 201 });
 }
