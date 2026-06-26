@@ -44,6 +44,7 @@ export function TransactionList({ transactions, onTransactionClick }: Transactio
                         {dayTransactions.map((t) => {
                             const isIncome = t.amount > 0;
                             const isAllocated = t.allocations.length > 0;
+                            const isTransfer = t.kind === 'transfer';
                             const isPending = t.status === 'pending';
                             return (
                                 <div
@@ -60,10 +61,12 @@ export function TransactionList({ transactions, onTransactionClick }: Transactio
                                             ? 'bg-green-100 text-green-600'
                                             : isAllocated
                                                 ? 'bg-green-100 text-green-600'
-                                                : 'bg-orange-100 text-orange-600'
+                                                : isTransfer
+                                                    ? 'bg-gray-100 text-gray-500'
+                                                    : 'bg-orange-100 text-orange-600'
                                             }`}
                                     >
-                                        {isIncome ? '💰' : isAllocated ? '✓' : '?'}
+                                        {isIncome ? '💰' : isTransfer ? '↔' : isAllocated ? '✓' : '?'}
                                     </div>
 
                                     {/* Details */}
@@ -90,6 +93,11 @@ export function TransactionList({ transactions, onTransactionClick }: Transactio
                                             {isIncome && (
                                                 <span className="text-xs px-1.5 py-0.5 bg-green-100 text-green-700 rounded font-medium flex-shrink-0">
                                                     Income
+                                                </span>
+                                            )}
+                                            {isTransfer && (
+                                                <span className="text-xs px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded font-medium flex-shrink-0">
+                                                    Transfer
                                                 </span>
                                             )}
                                         </div>
