@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getAuthedUserId } from '@/lib/auth';
-import { validateSplit } from '@/lib/domain/split';
+import { validateAllocations } from '@/lib/transactions/validateAllocations';
 
 // Body: { allocations: { bucketId: string; amount: number }[] }
 // Replaces the transaction's allocations atomically. Allocations must sum to
@@ -17,25 +17,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const body = await request.json();
   const allocations: { bucketId: string; amount: number }[] = body.allocations ?? [];
-  if (allocations.length === 0) {
-    return NextResponse.json({ error: 'allocations required' }, { status: 400 });
-  }
 
-  // All buckets must belong to the user.
-  const bucketIds = allocations.map((a) => a.bucketId);
-  const ownedCount = await prisma.bucket.count({
-    where: { id: { in: bucketIds }, group: { userId } },
-  });
-  if (ownedCount !== new Set(bucketIds).size) {
-    return NextResponse.json({ error: 'Unknown bucket' }, { status: 400 });
-  }
-
-  const { valid, remaining } = validateSplit(Number(transaction.amount), allocations);
-  if (!valid) {
-    return NextResponse.json(
-      { error: `Allocations must sum to the transaction amount; remaining ${remaining}` },
-      { status: 400 }
-    );
+  const check = await validateAllocations(
+    Number(transaction.amount),
+    allocations,
+    (bucketIds) => prisma.bucket.count({ where: { id: { in: bucketIds }, group: { userId } } })
+  );
+  if (!check.ok) {
+    return NextResponse.json({ error: check.error }, { status: 400 });
   }
 
   await prisma.$transaction([

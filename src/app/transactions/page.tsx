@@ -7,7 +7,7 @@ import { TransactionList } from '@/components/transactions/TransactionList';
 import { AllocationModal } from '@/components/transactions/AllocationModal';
 import { TransactionForm } from '@/components/transactions/TransactionForm';
 import { useTransactions, useOverview } from '@/lib/query/hooks';
-import { useAllocate } from '@/lib/query/mutations';
+import { useAllocate, useReclassify } from '@/lib/query/mutations';
 import { api, type Transaction } from '@/lib/api';
 import { qk } from '@/lib/query/keys';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
@@ -19,6 +19,7 @@ export default function TransactionsPage() {
   const { data: transactions, isLoading } = useTransactions();
   const { data: overview } = useOverview();
   const allocate = useAllocate();
+  const reclassify = useReclassify();
   const [active, setActive] = useState<Transaction | null>(null);
   const [addOpen, setAddOpen] = useState(false);
 
@@ -82,6 +83,13 @@ export default function TransactionsPage() {
     qc.invalidateQueries({ queryKey: qk.overview });
   };
 
+  const onReclassify = async (id: string, kind: 'expense' | 'transfer') => {
+    await reclassify.mutateAsync({ id, kind });
+    qc.invalidateQueries({ queryKey: qk.transactions('all') });
+    qc.invalidateQueries({ queryKey: qk.overview });
+    setActive(null);
+  };
+
   const handleAddClose = () => {
     setAddOpen(false);
     qc.invalidateQueries({ queryKey: qk.transactions('all') });
@@ -132,6 +140,7 @@ export default function TransactionsPage() {
           onAllocate={onAllocate}
           onEdit={active.source === 'manual' ? onEdit : undefined}
           onDelete={active.source === 'manual' ? onDelete : undefined}
+          onReclassify={onReclassify}
         />
       )}
 

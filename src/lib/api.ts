@@ -45,7 +45,7 @@ export const api = {
     http<Transaction>(`/api/transactions/${id}/allocate`, { method: 'POST', body: JSON.stringify({ allocations }) }),
   reclassify: (id: string, kind: string) =>
     http<Transaction>(`/api/transactions/${id}`, { method: 'PATCH', body: JSON.stringify({ kind }) }),
-  createTransaction: (data: { amount: number; date: string; merchant?: string; kind?: string }) =>
+  createTransaction: (data: { amount: number; date: string; merchant?: string; kind?: string; allocations?: { bucketId: string; amount: number }[] }) =>
     http<Transaction>('/api/transactions', { method: 'POST', body: JSON.stringify(data) }),
   deleteTransaction: (id: string) => http(`/api/transactions/${id}`, { method: 'DELETE' }),
 

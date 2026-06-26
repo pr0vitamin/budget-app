@@ -13,17 +13,25 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const body = await request.json();
   const reclassifying = body.kind && body.kind !== existing.kind;
 
-  const transaction = await prisma.transaction.update({
-    where: { id },
-    data: {
-      kind: body.kind ?? undefined,
-      merchant: body.merchant === undefined ? undefined : body.merchant,
-      description: body.description === undefined ? undefined : body.description,
-      isReclassified: reclassifying ? true : undefined,
-      // Clearing needsReview is an explicit user action.
-      needsReview: typeof body.needsReview === 'boolean' ? body.needsReview : undefined,
-    },
-  });
+  const becomingTransfer = body.kind === 'transfer' && existing.kind !== 'transfer';
+
+  const [transaction] = await prisma.$transaction([
+    prisma.transaction.update({
+      where: { id },
+      data: {
+        kind: body.kind ?? undefined,
+        merchant: body.merchant === undefined ? undefined : body.merchant,
+        description: body.description === undefined ? undefined : body.description,
+        isReclassified: reclassifying ? true : undefined,
+        // Clearing needsReview is an explicit user action.
+        needsReview: typeof body.needsReview === 'boolean' ? body.needsReview : undefined,
+      },
+    }),
+    // A transfer is excluded from the budget; it must not carry allocations.
+    ...(becomingTransfer
+      ? [prisma.allocation.deleteMany({ where: { transactionId: id } })]
+      : []),
+  ]);
   return NextResponse.json(transaction);
 }
 

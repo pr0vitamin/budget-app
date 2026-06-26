@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeAutoRemainder, validateSplit } from './split';
+import { computeAutoRemainder, validateSplit, resolveAllocations } from './split';
 
 describe('computeAutoRemainder', () => {
   it('returns the remainder for the single unentered bucket', () => {
@@ -47,5 +47,47 @@ describe('validateSplit', () => {
     expect(validateSplit(-10, [{ amount: -3.33 }, { amount: -3.33 }, { amount: -3.34 }]).valid).toBe(
       true
     );
+  });
+});
+
+describe('resolveAllocations', () => {
+  it('signs amounts to match an expense and auto-fills a single empty row', () => {
+    const res = resolveAllocations(-12.9, [
+      { bucketId: 'a', amount: 5 },
+      { bucketId: 'b', amount: null },
+    ]);
+    expect(res.valid).toBe(true);
+    expect(res.signedRows).toEqual([
+      { bucketId: 'a', amount: -5 },
+      { bucketId: 'b', amount: -7.9 },
+    ]);
+  });
+
+  it('drops empty/zero rows and reports invalid when the rest do not sum', () => {
+    const res = resolveAllocations(-20, [
+      { bucketId: 'a', amount: 5 },
+      { bucketId: '', amount: null },
+    ]);
+    expect(res.signedRows).toEqual([{ bucketId: 'a', amount: -5 }]);
+    expect(res.valid).toBe(false);
+    expect(res.remaining).toBeCloseTo(-15, 2);
+  });
+
+  it('signs amounts positive for income', () => {
+    const res = resolveAllocations(30, [{ bucketId: 'a', amount: 30 }]);
+    expect(res.signedRows).toEqual([{ bucketId: 'a', amount: 30 }]);
+    expect(res.valid).toBe(true);
+  });
+
+  it('does not auto-fill when two or more rows are empty (ambiguous remainder)', () => {
+    const res = resolveAllocations(-20, [
+      { bucketId: 'a', amount: 5 },
+      { bucketId: 'b', amount: null },
+      { bucketId: 'c', amount: null },
+    ]);
+    // No single empty row → no auto-fill; both null rows are dropped.
+    expect(res.signedRows).toEqual([{ bucketId: 'a', amount: -5 }]);
+    expect(res.valid).toBe(false);
+    expect(res.remaining).toBeCloseTo(-15, 2);
   });
 });
