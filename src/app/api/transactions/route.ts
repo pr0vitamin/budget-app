@@ -41,6 +41,10 @@ export async function POST(request: Request) {
 
   const allocations: { bucketId: string; amount: number }[] = Array.isArray(body.allocations) ? body.allocations : [];
 
+  if (allocations.length > 0 && kind !== 'expense') {
+    return NextResponse.json({ error: 'Only expenses can be allocated' }, { status: 400 });
+  }
+
   if (allocations.length === 0) {
     const transaction = await prisma.transaction.create({
       data: {
