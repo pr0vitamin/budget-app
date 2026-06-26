@@ -25,6 +25,7 @@ interface AllocationModalProps {
         merchant: string | null;
         description: string | null;
         amount: number;
+        kind: 'income' | 'expense' | 'transfer';
         date: string;
         source?: string;
         allocations?: Array<{
@@ -40,6 +41,7 @@ interface AllocationModalProps {
     ) => Promise<void>;
     onEdit?: (transactionId: string, data: { amount: number }) => Promise<void>;
     onDelete?: (transactionId: string) => Promise<void>;
+    onReclassify?: (transactionId: string, kind: 'expense' | 'transfer') => Promise<void>;
 }
 
 export function AllocationModal({
@@ -50,6 +52,7 @@ export function AllocationModal({
     onAllocate,
     onEdit,
     onDelete,
+    onReclassify,
 }: AllocationModalProps) {
     const [allocations, setAllocations] = useState<AllocationRow[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
@@ -199,7 +202,9 @@ export function AllocationModal({
 
     if (!isOpen) return null;
 
+    const isTransfer = transaction.kind === 'transfer';
     const isIncome = transaction.amount >= 0;
+    const showAllocate = !isIncome && !isTransfer;
     const isSplitMode = allocations.length > 1;
     const selectedBucket = allocations[0]?.bucketId
         ? buckets.find((b) => b.id === allocations[0].bucketId)
@@ -291,6 +296,28 @@ export function AllocationModal({
                             )}
                         </>
                     )}
+
+                    {onReclassify && !isIncome && (
+                        <div className="mt-3 pt-3 border-t border-gray-200">
+                            {isTransfer ? (
+                                <button
+                                    onClick={async () => { await onReclassify(transaction.id, 'expense'); onClose(); }}
+                                    disabled={isSubmitting}
+                                    className="px-3 py-1 text-sm text-indigo-600 hover:bg-indigo-50 rounded-lg disabled:opacity-50"
+                                >
+                                    ↩ Treat as expense
+                                </button>
+                            ) : (
+                                <button
+                                    onClick={async () => { await onReclassify(transaction.id, 'transfer'); onClose(); }}
+                                    disabled={isSubmitting}
+                                    className="px-3 py-1 text-sm text-gray-600 hover:bg-gray-100 rounded-lg disabled:opacity-50"
+                                >
+                                    ↔ Exclude from budget (transfer)
+                                </button>
+                            )}
+                        </div>
+                    )}
                 </div>
 
                 {/* Income explanation */}
@@ -303,8 +330,17 @@ export function AllocationModal({
                     </div>
                 )}
 
+                {isTransfer && (
+                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-4">
+                        <p className="text-sm font-medium text-gray-700 mb-1">↔ Transfer</p>
+                        <p className="text-xs text-gray-600">
+                            Excluded from your budget (e.g. a credit-card bill payment for spending you already itemised).
+                        </p>
+                    </div>
+                )}
+
                 {/* Current allocation display */}
-                {!isIncome && transaction.allocations && transaction.allocations.length > 0 && (
+                {showAllocate && transaction.allocations && transaction.allocations.length > 0 && (
                     <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-4">
                         <p className="text-sm font-medium text-green-800 mb-2">✓ Currently allocated to:</p>
                         <div className="space-y-2">
@@ -334,7 +370,7 @@ export function AllocationModal({
                 )}
 
                 {/* Simple mode: Bucket selector */}
-                {!isIncome && !isSplitMode && (
+                {showAllocate && !isSplitMode && (
                     <>
                         <input
                             type="text"
@@ -391,7 +427,7 @@ export function AllocationModal({
                 )}
 
                 {/* Split mode */}
-                {!isIncome && isSplitMode && (
+                {showAllocate && isSplitMode && (
                     <div className="space-y-3 mb-4">
                         {allocations.map((alloc, index) => {
                             const isAutoRow = alloc.amount === null && autoRemainder?.bucketId === alloc.bucketId;
@@ -456,7 +492,7 @@ export function AllocationModal({
                 )}
 
                 {/* Create rule checkbox */}
-                {!isIncome && transaction.merchant && (
+                {showAllocate && transaction.merchant && (
                     <label className="flex items-center gap-2 mb-4 cursor-pointer">
                         <input
                             type="checkbox"
@@ -478,7 +514,7 @@ export function AllocationModal({
                     >
                         {isIncome ? 'Close' : 'Cancel'}
                     </button>
-                    {!isIncome && (
+                    {showAllocate && (
                         <button
                             onClick={handleSubmit}
                             disabled={isSubmitting || (!selectedBucket && !isSplitMode)}
