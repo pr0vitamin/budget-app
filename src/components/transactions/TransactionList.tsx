@@ -57,16 +57,16 @@ export function TransactionList({ transactions, onTransactionClick }: Transactio
                                 >
                                     {/* Icon */}
                                     <div
-                                        className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${isIncome
-                                            ? 'bg-green-100 text-green-600'
-                                            : isAllocated
+                                        className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${isTransfer
+                                            ? 'bg-gray-100 text-gray-500'
+                                            : isIncome
                                                 ? 'bg-green-100 text-green-600'
-                                                : isTransfer
-                                                    ? 'bg-gray-100 text-gray-500'
+                                                : isAllocated
+                                                    ? 'bg-green-100 text-green-600'
                                                     : 'bg-orange-100 text-orange-600'
                                             }`}
                                     >
-                                        {isIncome ? '💰' : isTransfer ? '↔' : isAllocated ? '✓' : '?'}
+                                        {isTransfer ? '↔' : isIncome ? '💰' : isAllocated ? '✓' : '?'}
                                     </div>
 
                                     {/* Details */}
@@ -90,7 +90,7 @@ export function TransactionList({ transactions, onTransactionClick }: Transactio
                                                     Review
                                                 </span>
                                             )}
-                                            {isIncome && (
+                                            {isIncome && !isTransfer && (
                                                 <span className="text-xs px-1.5 py-0.5 bg-green-100 text-green-700 rounded font-medium flex-shrink-0">
                                                     Income
                                                 </span>
