@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   if (Number.isNaN(amount) || !body.date) {
     return NextResponse.json({ error: 'amount and date are required' }, { status: 400 });
   }
-  const kind = body.kind ?? classifyKind({ amount });
+  const kind = body.kind ?? classifyKind(amount);
 
   const allocations: { bucketId: string; amount: number }[] = Array.isArray(body.allocations) ? body.allocations : [];
 

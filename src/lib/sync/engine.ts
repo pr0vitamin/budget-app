@@ -112,7 +112,7 @@ export async function syncUser(userId: string): Promise<SyncResult> {
       // Hard floor: never import anything older than the first-connect cutoff.
       if (incoming.date < cutoff) continue;
       const action = decideSyncAction(incoming, existing);
-      const kind = classifyKind({ type: at.type, amount: at.amount });
+      const kind = classifyKind(at.amount);
       const merchant = merchantOf(at);
 
       if (action.type === 'create') {
@@ -230,7 +230,7 @@ async function syncPending(
         data: { amount: p.amount, merchant, description: p.description, date: incoming.date },
       });
     } else {
-      const kind = classifyKind({ type: p.type, amount: p.amount });
+      const kind = classifyKind(p.amount);
       const created = await prisma.transaction.create({
         data: { userId, accountId, source: 'akahu', kind, amount: p.amount, merchant, description: p.description, date: incoming.date, status: 'pending' },
       });
