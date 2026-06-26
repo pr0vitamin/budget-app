@@ -78,4 +78,16 @@ describe('resolveAllocations', () => {
     expect(res.signedRows).toEqual([{ bucketId: 'a', amount: 30 }]);
     expect(res.valid).toBe(true);
   });
+
+  it('does not auto-fill when two or more rows are empty (ambiguous remainder)', () => {
+    const res = resolveAllocations(-20, [
+      { bucketId: 'a', amount: 5 },
+      { bucketId: 'b', amount: null },
+      { bucketId: 'c', amount: null },
+    ]);
+    // No single empty row → no auto-fill; both null rows are dropped.
+    expect(res.signedRows).toEqual([{ bucketId: 'a', amount: -5 }]);
+    expect(res.valid).toBe(false);
+    expect(res.remaining).toBeCloseTo(-15, 2);
+  });
 });
