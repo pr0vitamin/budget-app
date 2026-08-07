@@ -207,8 +207,10 @@ export function AllocationModal({
                                 })}
                             </p>
 
-                            {/* Edit/Delete buttons for manual transactions */}
-                            {transaction.source === 'manual' && (onEdit || onDelete) && (
+                            {/* Edit/Delete — the parent decides which apply to this
+                                transaction (edit: manual only; delete: manual or an
+                                orphaned row with no externalId). */}
+                            {(onEdit || onDelete) && (
                                 <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200">
                                     {onEdit && (
                                         <button
