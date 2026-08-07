@@ -139,7 +139,7 @@ export default function TransactionsPage() {
           transaction={active}
           onAllocate={onAllocate}
           onEdit={active.source === 'manual' ? onEdit : undefined}
-          onDelete={active.source === 'manual' ? onDelete : undefined}
+          onDelete={active.source === 'manual' || active.externalId === null ? onDelete : undefined}
           onReclassify={onReclassify}
         />
       )}

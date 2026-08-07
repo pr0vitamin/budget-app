@@ -42,8 +42,18 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
 
   const existing = await prisma.transaction.findFirst({ where: { id, userId } });
   if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  if (existing.source !== 'manual') {
-    return NextResponse.json({ error: 'Only manual transactions can be deleted' }, { status: 400 });
+  // Deletable: manual entries, plus bank rows that never came from the confirmed
+  // feed (`externalId === null` — i.e. rows created from Akahu's pending feed).
+  // Those can be left orphaned when a pending fails to reconcile with its settled
+  // twin, and sync can never recreate them: identity matching needs an
+  // externalId/hash, and the pending feed no longer reports them. A row WITH an
+  // externalId is still off-limits — deleting it would just re-import next sync.
+  const deletable = existing.source === 'manual' || existing.externalId === null;
+  if (!deletable) {
+    return NextResponse.json(
+      { error: 'Synced transactions cannot be deleted — they would return on the next sync' },
+      { status: 400 }
+    );
   }
   await prisma.transaction.delete({ where: { id } });
   return NextResponse.json({ success: true });

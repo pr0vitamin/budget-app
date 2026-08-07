@@ -21,6 +21,31 @@ const txn = {
 };
 
 describe('AllocationModal', () => {
+  // The parent decides deletability (manual entries, or an orphaned bank row with
+  // no externalId). The modal must surface Delete whenever it is given onDelete —
+  // it previously hid the button for any source !== 'manual', which left orphaned
+  // pending duplicates impossible to remove from the app.
+  it('offers Delete for a synced transaction when the parent passes onDelete', () => {
+    render(
+      <AllocationModal
+        isOpen
+        onClose={() => {}}
+        buckets={buckets}
+        transaction={txn}
+        onAllocate={vi.fn()}
+        onDelete={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+    expect(screen.getByRole('button', { name: /Delete/i })).toBeInTheDocument();
+  });
+
+  it('hides Delete when the parent does not pass onDelete', () => {
+    render(
+      <AllocationModal isOpen onClose={() => {}} buckets={buckets} transaction={txn} onAllocate={vi.fn()} />
+    );
+    expect(screen.queryByRole('button', { name: /Delete/i })).toBeNull();
+  });
+
   it('does not render when isOpen is false', () => {
     const onAllocate = vi.fn();
     render(

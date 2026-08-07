@@ -24,6 +24,9 @@ export interface Transaction {
   id: string; amount: number; merchant: string | null; description: string | null;
   date: string; kind: 'income' | 'expense' | 'transfer'; status: 'pending' | 'confirmed';
   source: 'akahu' | 'manual'; needsReview: boolean; allocations: TxnAllocation[];
+  // null for manual entries and for rows created from Akahu's pending feed;
+  // set once a transaction arrives in the confirmed feed. Drives deletability.
+  externalId: string | null;
 }
 export interface Rule { id: string; merchantPattern: string; bucketId: string; bucket: { id: string; name: string; color: string }; }
 
